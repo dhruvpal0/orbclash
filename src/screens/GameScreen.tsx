@@ -400,9 +400,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                     {playerLabel(p.index)}
                   </Text>
                 </View>
-                <Text style={{ fontSize: 11, fontWeight: '700', color: tokens.muted }}>
-                  {fmtWalls(p.wallsRemaining)}w {getClock(p.index) ? `· ${getClock(p.index)}` : ''}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  <View style={{ width: 10, height: 3.5, borderRadius: 2, backgroundColor: c }} />
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: tokens.muted }}>
+                    {fmtWalls(p.wallsRemaining)} {getClock(p.index) ? `· ${getClock(p.index)}` : ''}
+                  </Text>
+                </View>
               </View>
             );
           })}
@@ -549,8 +552,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           {...hWallPan.panHandlers}
           style={[
             styles.wallBtn,
-            { backgroundColor: tokens.card, borderColor: tokens.border, borderBottomColor: tokens.cardBottomBorder },
-            (wallMode === 'H' || draggingOrient === 'H') && styles.wallBtnActive,
+            { backgroundColor: tokens.card, borderColor: activeDockColor, borderBottomColor: activeDockColor },
+            (wallMode === 'H' || draggingOrient === 'H') && {
+              backgroundColor: activeDockColor,
+              borderColor: activeDockColor,
+              borderBottomColor: activeDockColor,
+            },
             (!canActNow || !hasWalls) && { opacity: 0.4 },
           ]}
         >
@@ -565,7 +572,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           />
         </View>
 
-        <View style={[styles.wallCounter, { backgroundColor: tokens.pillBg, borderColor: tokens.border }]}>
+        <View style={[styles.wallCounter, { backgroundColor: tokens.pillBg, borderColor: activeDockColor }]}>
           <Text style={[styles.wallCounterTxt, { color: tokens.text }]}>{fmtWalls(activeWallsLeft)}</Text>
         </View>
 
@@ -573,8 +580,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           {...vWallPan.panHandlers}
           style={[
             styles.wallBtn,
-            { backgroundColor: tokens.card, borderColor: tokens.border, borderBottomColor: tokens.cardBottomBorder },
-            (wallMode === 'V' || draggingOrient === 'V') && styles.wallBtnActive,
+            { backgroundColor: tokens.card, borderColor: activeDockColor, borderBottomColor: activeDockColor },
+            (wallMode === 'V' || draggingOrient === 'V') && {
+              backgroundColor: activeDockColor,
+              borderColor: activeDockColor,
+              borderBottomColor: activeDockColor,
+            },
             (!canActNow || !hasWalls) && { opacity: 0.4 },
           ]}
         >

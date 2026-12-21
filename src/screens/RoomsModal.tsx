@@ -237,11 +237,12 @@ export const RoomsModal: React.FC<RoomsModalProps> = ({
             )}
           </ScrollView>
 
-          {/* Time & Options configurator before creating Public or Private Room */}
+          {/* Room Mode Options (restricted cleanly to Online 3 min 1v1 & 3 min 1v3 King Box) */}
           <TimeOptionsModal
             visible={createTarget !== null}
+            modeScope="online"
             value={roomOptions}
-            title={createTarget === 'public' ? 'Public Room Options' : 'Private Room Options'}
+            title={createTarget === 'public' ? 'Public Room Type' : 'Private Room Type'}
             submitLabel={createTarget === 'public' ? 'Create Public Room' : 'Create Private Room'}
             onClose={() => setCreateTarget(null)}
             onDone={(opts) => {

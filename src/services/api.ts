@@ -1,5 +1,3 @@
-import { Platform } from 'react-native';
-import Constants from 'expo-constants';
 import { io, type Socket } from 'socket.io-client';
 import type {
   AppConfig,
@@ -14,20 +12,14 @@ import type {
 
 declare const process: { env?: Record<string, string | undefined> } | undefined;
 
+export const PRODUCTION_API_URL = 'https://orbclash-backend.onrender.com';
+
 function resolveApiUrl(): string {
-  if (process?.env?.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
+  const configured = process?.env?.EXPO_PUBLIC_API_URL?.trim();
+  if (configured) {
+    return configured;
   }
-  // Auto-detect developer PC LAN IP from Expo Go / Metro hostUri so physical phones connect in real time with ZERO manual config!
-  const hostUri =
-    Constants.expoConfig?.hostUri ??
-    (Constants as unknown as { manifest2?: { extra?: { expoGo?: { debuggerHost?: string } } } })
-      .manifest2?.extra?.expoGo?.debuggerHost;
-  const lanIp = hostUri?.split(':')[0];
-  if (lanIp && lanIp !== 'localhost' && lanIp !== '127.0.0.1') {
-    return `http://${lanIp}:4000`;
-  }
-  return Platform.OS === 'android' ? 'http://10.0.2.2:4000' : 'http://localhost:4000';
+  return PRODUCTION_API_URL;
 }
 
 export const API_URL = resolveApiUrl();

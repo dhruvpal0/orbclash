@@ -18,7 +18,6 @@ import {
   AppColorMode,
   cardSurfaceStyle,
   CUSTOM_BOARD_COLORS,
-  CUSTOM_WALL_COLORS,
   SPACING,
   useAppTheme,
 } from '../theme';
@@ -49,12 +48,10 @@ export const ThemeStudioModal: React.FC<ThemeStudioModalProps> = ({
   activeBoardThemeId,
   activeCardThemeId,
   customBoardColor,
-  customWallColor,
   onChangeColorMode,
   onSelectBoardTheme,
   onSelectCardTheme,
   onSelectCustomBoardColor,
-  onSelectCustomWallColor,
   onOpenPremium,
   onClose,
 }) => {
@@ -475,35 +472,11 @@ export const ThemeStudioModal: React.FC<ThemeStudioModalProps> = ({
 
                 <View style={[cardStyle, { padding: 16 }]}>
                   <Text style={[styles.secKicker, { color: tokens.muted }]}>
-                    CUSTOM WALL ENERGY COLOR
+                    STICKS COLOR SYNC
                   </Text>
-                  <View style={styles.colorWrap}>
-                    {CUSTOM_WALL_COLORS.map((c) => {
-                      const active = customWallColor === c.color;
-                      return (
-                        <TouchableOpacity
-                          key={c.label}
-                          style={[
-                            styles.colorChip,
-                            { backgroundColor: tokens.pillBg, borderColor: active ? tokens.green : tokens.border },
-                          ]}
-                          onPress={() => onSelectCustomWallColor(c.color)}
-                        >
-                          <View
-                            style={{
-                              width: 18,
-                              height: 18,
-                              borderRadius: 9,
-                              backgroundColor: c.color ?? '#2563EB',
-                            }}
-                          />
-                          <Text style={{ fontSize: 12, fontWeight: '700', color: tokens.text }}>
-                            {c.label}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
+                  <Text style={{ fontSize: 13, color: tokens.text, fontWeight: '700', lineHeight: 19 }}>
+                    Player sticks automatically match each player&apos;s ball color (Blue, Red, Green, Gold) so you can always see whose wall is whose on the board.
+                  </Text>
                 </View>
               </View>
             )}

@@ -251,7 +251,8 @@ export const MobileBoard: React.FC<MobileBoardProps> = ({
   };
 
   const orbColorFor = (idx: number) => PLAYER_ORB_COLORS[idx] ?? '#2563EB';
-  const moverWallColor = customWallColor ?? orbColorFor(activePlayer);
+  // Always match each player's stick ("wall") color strictly to that player's orb color
+  const moverWallColor = orbColorFor(activePlayer);
 
   return (
     <View style={{ alignItems: 'center' }}>
@@ -447,10 +448,10 @@ export const MobileBoard: React.FC<MobileBoardProps> = ({
               );
             })}
 
-          {/* Placed Permanent Walls (with Neon Glow aura on Dark/Ice/Gradient boards) */}
+          {/* Placed Permanent Walls (always matching the owning player's orb color!) */}
           {game.walls.map((w, idx) => {
             const r = wallRect(w);
-            const wallFill = customWallColor ?? orbColorFor(w.placedBy);
+            const wallFill = orbColorFor(w.placedBy);
             return (
               <G key={`w-${idx}`}>
                 {Boolean(skin.accentGlow) && (
@@ -471,6 +472,9 @@ export const MobileBoard: React.FC<MobileBoardProps> = ({
                   height={r.height}
                   rx={3.5}
                   fill={wallFill}
+                  stroke="#FFFFFF"
+                  strokeOpacity={0.38}
+                  strokeWidth={0.75}
                 />
               </G>
             );

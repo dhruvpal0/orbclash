@@ -9,7 +9,6 @@ import {
 } from '@orbclash/shared';
 import {
   BackArrowIcon,
-  BoltIcon,
   ClockIcon,
   FlagIcon,
   FriendsIcon,
@@ -30,10 +29,10 @@ export function formatMatchOptionsSummary(opts: MatchOptionsValue): string {
   const tcLabel = TIME_CONTROLS[opts.timeControlId]?.label ?? '3 min';
   const modeLabel =
     opts.gameMode === 'classic_1v1'
-      ? 'Classic 1v1'
-      : opts.gameMode === 'center_rush'
-      ? `Center King (${opts.maxPlayers}P)`
-      : `Race (${opts.maxPlayers}P)`;
+      ? '1v1'
+      : opts.maxPlayers === 4 && opts.timeControlId === 'blitz_3_0'
+      ? '1v3 King Box'
+      : `King Box (${opts.maxPlayers}P)`;
   const wallLabel =
     opts.wallsPerPlayer === UNLIMITED_WALLS
       ? 'Unlimited Walls'
@@ -44,6 +43,7 @@ export function formatMatchOptionsSummary(opts: MatchOptionsValue): string {
 interface TimeOptionsModalProps {
   visible: boolean;
   value: MatchOptionsValue;
+  modeScope?: 'online' | 'offline';
   title?: string;
   submitLabel?: string;
   onClose: () => void;
@@ -53,7 +53,8 @@ interface TimeOptionsModalProps {
 export const TimeOptionsModal: React.FC<TimeOptionsModalProps> = ({
   visible,
   value,
-  title = 'Time & Options',
+  modeScope = 'online',
+  title = 'Match Options',
   submitLabel = 'Done',
   onClose,
   onDone,
@@ -61,17 +62,32 @@ export const TimeOptionsModal: React.FC<TimeOptionsModalProps> = ({
   const { tokens, colorMode } = useAppTheme();
   const [draft, setDraft] = useState<MatchOptionsValue>(value);
   const subSurfaceBg = colorMode === 'dark' ? tokens.pillBg : '#E7E4DC';
-  const timeBoxBg = colorMode === 'dark' ? tokens.card : '#EFEDE6';
 
   useEffect(() => {
-    if (visible) setDraft(value);
-  }, [visible, value]);
+    if (visible) {
+      if (modeScope === 'online') {
+        setDraft({
+          gameMode: value.gameMode === 'center_rush' ? 'center_rush' : 'classic_1v1',
+          maxPlayers: value.gameMode === 'center_rush' ? 4 : 2,
+          timeControlId: 'blitz_3_0',
+          wallsPerPlayer: value.wallsPerPlayer === 15 ? 15 : 10,
+        });
+      } else {
+        setDraft({
+          gameMode: value.gameMode === 'center_rush' ? 'center_rush' : 'classic_1v1',
+          maxPlayers: value.gameMode === 'center_rush' ? Math.max(2, Math.min(4, value.maxPlayers)) : 2,
+          timeControlId: value.timeControlId === 'untimed' ? 'untimed' : 'blitz_3_0',
+          wallsPerPlayer: value.wallsPerPlayer === 15 ? 15 : 10,
+        });
+      }
+    }
+  }, [visible, value, modeScope]);
 
-  const setMode = (gameMode: GameModeId) => {
+  const setOfflineMode = (gameMode: 'classic_1v1' | 'center_rush') => {
     setDraft((prev) => ({
       ...prev,
       gameMode,
-      maxPlayers: gameMode === 'classic_1v1' ? 2 : Math.max(2, prev.maxPlayers),
+      maxPlayers: gameMode === 'classic_1v1' ? 2 : Math.max(2, Math.min(4, prev.maxPlayers || 4)),
     }));
   };
 
@@ -89,43 +105,87 @@ export const TimeOptionsModal: React.FC<TimeOptionsModalProps> = ({
           </View>
 
           <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-            {/* Section 1: Match Mode */}
+            {/* Section 1: Match Type */}
             <View style={styles.section}>
               <View style={styles.secHead}>
                 <FlagIcon size={18} color={PALETTE.green} />
-                <Text style={[styles.secTitle, { color: tokens.text }]}>Match Mode</Text>
+                <Text style={[styles.secTitle, { color: tokens.text }]}>Match Type</Text>
               </View>
-              <View style={[styles.track, { backgroundColor: tokens.pillBg, borderColor: tokens.border }]}>
-                {(
-                  [
-                    ['classic_1v1', 'Classic 1v1'],
-                    ['center_rush', 'Center King'],
-                    ['race_mode', 'Race'],
-                  ] as const
-                ).map(([id, label]) => {
-                  const active = draft.gameMode === id;
-                  return (
-                    <TouchableOpacity
-                      key={id}
-                      style={[styles.trackBtn, active && styles.trackBtnActive]}
-                      onPress={() => setMode(id)}
-                      activeOpacity={0.85}
-                    >
-                      <Text style={[styles.trackTxt, { color: tokens.textSoft }, active && styles.trackTxtActive]}>
-                        {label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+
+              {modeScope === 'online' ? (
+                <View style={[styles.track, { backgroundColor: tokens.pillBg, borderColor: tokens.border }]}>
+                  {(
+                    [
+                      { id: 'classic_1v1', maxPlayers: 2, label: '3 min · 1v1' },
+                      { id: 'center_rush', maxPlayers: 4, label: '3 min · 1v3 (King Box)' },
+                    ] as const
+                  ).map((opt) => {
+                    const active = draft.gameMode === opt.id;
+                    return (
+                      <TouchableOpacity
+                        key={opt.id}
+                        style={[styles.trackBtn, active && styles.trackBtnActive]}
+                        onPress={() =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            gameMode: opt.id,
+                            maxPlayers: opt.maxPlayers,
+                            timeControlId: 'blitz_3_0',
+                          }))
+                        }
+                        activeOpacity={0.85}
+                      >
+                        <Text
+                          style={[
+                            styles.trackTxt,
+                            { color: tokens.textSoft },
+                            active && styles.trackTxtActive,
+                          ]}
+                        >
+                          {opt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ) : (
+                <View style={[styles.track, { backgroundColor: tokens.pillBg, borderColor: tokens.border }]}>
+                  {(
+                    [
+                      ['classic_1v1', 'Classic 1v1 (2P)'],
+                      ['center_rush', 'King Box (2–4P)'],
+                    ] as const
+                  ).map(([id, label]) => {
+                    const active = draft.gameMode === id;
+                    return (
+                      <TouchableOpacity
+                        key={id}
+                        style={[styles.trackBtn, active && styles.trackBtnActive]}
+                        onPress={() => setOfflineMode(id)}
+                        activeOpacity={0.85}
+                      >
+                        <Text
+                          style={[
+                            styles.trackTxt,
+                            { color: tokens.textSoft },
+                            active && styles.trackTxtActive,
+                          ]}
+                        >
+                          {label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
             </View>
 
-            {/* Players Count (shown cleanly for 2–4P modes Center Rush & Race) */}
-            {draft.gameMode !== 'classic_1v1' && (
+            {/* Manual 2, 3, or 4 Players for Offline King Box */}
+            {modeScope === 'offline' && draft.gameMode === 'center_rush' && (
               <View style={styles.section}>
                 <View style={styles.secHead}>
                   <FriendsIcon size={18} color={PALETTE.green} />
-                  <Text style={[styles.secTitle, { color: tokens.text }]}>Players</Text>
+                  <Text style={[styles.secTitle, { color: tokens.text }]}>Players (King Box)</Text>
                 </View>
                 <View style={[styles.track, { backgroundColor: tokens.pillBg, borderColor: tokens.border }]}>
                   {[2, 3, 4].map((count) => {
@@ -137,7 +197,13 @@ export const TimeOptionsModal: React.FC<TimeOptionsModalProps> = ({
                         onPress={() => setDraft((prev) => ({ ...prev, maxPlayers: count }))}
                         activeOpacity={0.85}
                       >
-                        <Text style={[styles.trackTxt, { color: tokens.textSoft }, active && styles.trackTxtActive]}>
+                        <Text
+                          style={[
+                            styles.trackTxt,
+                            { color: tokens.textSoft },
+                            active && styles.trackTxtActive,
+                          ]}
+                        >
                           {count} Players
                         </Text>
                       </TouchableOpacity>
@@ -147,18 +213,17 @@ export const TimeOptionsModal: React.FC<TimeOptionsModalProps> = ({
               </View>
             )}
 
-            {/* Section 2: Walls (10 Walls | 15 Walls | Unlimited) */}
+            {/* Section 2: Walls */}
             <View style={styles.section}>
               <View style={styles.secHead}>
                 <GridSquaresIcon size={18} color={PALETTE.green} />
-                <Text style={[styles.secTitle, { color: tokens.text }]}>Walls</Text>
+                <Text style={[styles.secTitle, { color: tokens.text }]}>Walls per Player</Text>
               </View>
               <View style={[styles.track, { backgroundColor: tokens.pillBg, borderColor: tokens.border }]}>
                 {(
                   [
                     [10, '10 Walls'],
                     [15, '15 Walls'],
-                    [UNLIMITED_WALLS, 'Unlimited'],
                   ] as const
                 ).map(([val, label]) => {
                   const active = draft.wallsPerPlayer === val;
@@ -169,7 +234,13 @@ export const TimeOptionsModal: React.FC<TimeOptionsModalProps> = ({
                       onPress={() => setDraft((prev) => ({ ...prev, wallsPerPlayer: val }))}
                       activeOpacity={0.85}
                     >
-                      <Text style={[styles.trackTxt, { color: tokens.textSoft }, active && styles.trackTxtActive]}>
+                      <Text
+                        style={[
+                          styles.trackTxt,
+                          { color: tokens.textSoft },
+                          active && styles.trackTxtActive,
+                        ]}
+                      >
                         {label}
                       </Text>
                     </TouchableOpacity>
@@ -178,102 +249,60 @@ export const TimeOptionsModal: React.FC<TimeOptionsModalProps> = ({
               </View>
             </View>
 
-            {/* Section 3: Time Control */}
-            <View style={styles.section}>
-              <View style={styles.secHead}>
-                <ClockIcon size={18} color={PALETTE.green} />
-                <Text style={[styles.secTitle, { color: tokens.text }]}>Time Control</Text>
-              </View>
-
-              <View style={[styles.timeBox, { backgroundColor: timeBoxBg, borderColor: tokens.border }]}>
-                <View style={styles.timeCols}>
-                  {/* BULLET Group */}
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.groupHead}>
-                      <BoltIcon size={14} color="#D97706" />
-                      <Text style={[styles.groupLbl, { color: tokens.muted }]}>BULLET</Text>
-                    </View>
-                    <View style={[styles.miniTrack, { backgroundColor: subSurfaceBg, borderColor: tokens.borderStrong }]}>
-                      {(
-                        [
-                          ['bullet_1_0', '1 min'],
-                          ['bullet_1_1', '1 + 1'],
-                        ] as const
-                      ).map(([id, label]) => {
-                        const active = draft.timeControlId === id;
-                        return (
-                          <TouchableOpacity
-                            key={id}
-                            style={[styles.miniBtn, active && styles.trackBtnActive]}
-                            onPress={() => setDraft((prev) => ({ ...prev, timeControlId: id }))}
-                            activeOpacity={0.85}
-                          >
-                            <Text style={[styles.miniTxt, { color: tokens.textSoft }, active && styles.trackTxtActive]}>
-                              {label}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </View>
-
-                  {/* RAPID Group */}
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.groupHead}>
-                      <ClockIcon size={14} color={PALETTE.green} />
-                      <Text style={[styles.groupLbl, { color: tokens.muted }]}>RAPID</Text>
-                    </View>
-                    <View style={[styles.miniTrack, { backgroundColor: subSurfaceBg, borderColor: tokens.borderStrong }]}>
-                      {(
-                        [
-                          ['blitz_3_0', '3 min'],
-                          ['blitz_5_0', '5 min'],
-                        ] as const
-                      ).map(([id, label]) => {
-                        const active = draft.timeControlId === id;
-                        return (
-                          <TouchableOpacity
-                            key={id}
-                            style={[styles.miniBtn, active && styles.trackBtnActive]}
-                            onPress={() => setDraft((prev) => ({ ...prev, timeControlId: id }))}
-                            activeOpacity={0.85}
-                          >
-                            <Text style={[styles.miniTxt, { color: tokens.textSoft }, active && styles.trackTxtActive]}>
-                              {label}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </View>
+            {/* Section 3: Time Control (Offline optional toggle; Online locked cleanly to 3 min) */}
+            {modeScope === 'offline' ? (
+              <View style={styles.section}>
+                <View style={styles.secHead}>
+                  <ClockIcon size={18} color={PALETTE.green} />
+                  <Text style={[styles.secTitle, { color: tokens.text }]}>Timer</Text>
                 </View>
-
-                {/* No Timer Full-Width Option */}
-                <TouchableOpacity
-                  style={[
-                    styles.noTimerBtn,
-                    { backgroundColor: subSurfaceBg, borderColor: tokens.borderStrong },
-                    draft.timeControlId === 'untimed' && styles.noTimerActive,
-                  ]}
-                  onPress={() => setDraft((prev) => ({ ...prev, timeControlId: 'untimed' }))}
-                  activeOpacity={0.85}
-                >
-                  <NoTimerIcon
-                    size={17}
-                    color={draft.timeControlId === 'untimed' ? '#FFFFFF' : tokens.textSoft}
-                  />
-                  <Text
-                    style={[
-                      styles.noTimerTxt,
-                      { color: tokens.textSoft },
-                      draft.timeControlId === 'untimed' && { color: '#FFFFFF' },
-                    ]}
+                <View style={[styles.track, { backgroundColor: tokens.pillBg, borderColor: tokens.border }]}>
+                  <TouchableOpacity
+                    style={[styles.trackBtn, draft.timeControlId === 'untimed' && styles.trackBtnActive]}
+                    onPress={() => setDraft((prev) => ({ ...prev, timeControlId: 'untimed' }))}
+                    activeOpacity={0.85}
                   >
-                    No Timer
-                  </Text>
-                </TouchableOpacity>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <NoTimerIcon
+                        size={16}
+                        color={draft.timeControlId === 'untimed' ? '#FFFFFF' : tokens.textSoft}
+                      />
+                      <Text
+                        style={[
+                          styles.trackTxt,
+                          { color: tokens.textSoft },
+                          draft.timeControlId === 'untimed' && styles.trackTxtActive,
+                        ]}
+                      >
+                        No Timer
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.trackBtn, draft.timeControlId === 'blitz_3_0' && styles.trackBtnActive]}
+                    onPress={() => setDraft((prev) => ({ ...prev, timeControlId: 'blitz_3_0' }))}
+                    activeOpacity={0.85}
+                  >
+                    <Text
+                      style={[
+                        styles.trackTxt,
+                        { color: tokens.textSoft },
+                        draft.timeControlId === 'blitz_3_0' && styles.trackTxtActive,
+                      ]}
+                    >
+                      3 min
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </View>
-            </View>
+            ) : (
+              <View style={[styles.noTimerBtn, { backgroundColor: subSurfaceBg, borderColor: tokens.border }]}>
+                <ClockIcon size={17} color={PALETTE.green} />
+                <Text style={[styles.noTimerTxt, { color: tokens.text }]}>
+                  Standard Clock: 3 min per player
+                </Text>
+              </View>
+            )}
 
             {/* Primary Green Done CTA */}
             <TouchableOpacity

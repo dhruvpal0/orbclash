@@ -166,12 +166,26 @@ export const PlayTab: React.FC<PlayTabProps> = ({
   const [setupSheet, setSetupSheet] = useState<'online' | 'offline' | null>(null);
   const [timeOptionsOpen, setTimeOptionsOpen] = useState(false);
 
-  const [matchOptions, setMatchOptions] = useState<MatchOptionsValue>({
+  const [onlineChoice, setOnlineChoice] = useState<'1v1' | '1v3'>('1v1');
+  const [offlineMode, setOfflineMode] = useState<'classic_1v1' | 'center_rush'>('classic_1v1');
+  const [offlineKingPlayers, setOfflineKingPlayers] = useState<2 | 3 | 4>(4);
+  const [offlineOptions, setOfflineOptions] = useState<MatchOptionsValue>({
     gameMode: 'classic_1v1',
-    wallsPerPlayer: config.rules.defaultWalls || 10,
-    timeControlId: config.rules.defaultTimeControl || 'blitz_3_0',
+    wallsPerPlayer: 10,
+    timeControlId: 'untimed',
     maxPlayers: 2,
   });
+
+  const onlineOptions: MatchOptionsValue =
+    onlineChoice === '1v3'
+      ? { gameMode: 'center_rush', wallsPerPlayer: 10, timeControlId: 'blitz_3_0', maxPlayers: 4 }
+      : { gameMode: 'classic_1v1', wallsPerPlayer: 10, timeControlId: 'blitz_3_0', maxPlayers: 2 };
+
+  const activeOfflineOptions: MatchOptionsValue = {
+    ...offlineOptions,
+    gameMode: offlineMode,
+    maxPlayers: offlineMode === 'classic_1v1' ? 2 : offlineKingPlayers,
+  };
 
   const safe = useSafePadding();
   const cardStyle = cardSurfaceStyle(tokens);
@@ -194,42 +208,37 @@ export const PlayTab: React.FC<PlayTabProps> = ({
     }
   };
 
-  const modePresets = [
+  const onlinePresets = [
     {
-      id: 'classic_2p',
-      title: 'Classic 1v1',
-      sub: '2 Players · Cross to far edge',
-      gameMode: 'classic_1v1' as GameModeId,
-      maxPlayers: 2,
-      enabled: config.enabledModes.classic_1v1,
+      id: '1v1' as const,
+      title: '3 min · 1v1',
+      sub: '2 Players · Cross to opposite edge · 10 Walls',
       badge: '1v1',
+      enabled: config.enabledModes.classic_1v1,
     },
     {
-      id: 'king_2p',
-      title: 'Center King Box (2P)',
-      sub: '2 Players · Claim Center Crown',
-      gameMode: 'center_rush' as GameModeId,
-      maxPlayers: 2,
+      id: '1v3' as const,
+      title: '3 min · 1v3 (King Box)',
+      sub: '4 Players · Claim the Center Crown first · 10 Walls',
+      badge: '👑 1v3',
       enabled: config.enabledModes.center_rush,
-      badge: '👑 2P',
+    },
+  ].filter((m) => m.enabled);
+
+  const offlinePresets = [
+    {
+      id: 'classic_1v1' as const,
+      title: 'Classic 1v1',
+      sub: '2 Players · Cross to opposite side',
+      badge: '1v1 (2P)',
+      enabled: config.enabledModes.classic_1v1,
     },
     {
-      id: 'king_4p',
-      title: 'Center King Box (4P)',
-      sub: '4 Players · 4-Corner Battle',
-      gameMode: 'center_rush' as GameModeId,
-      maxPlayers: 4,
+      id: 'center_rush' as const,
+      title: 'King Box',
+      sub: '2, 3 or 4 Players · Claim the Center Crown',
+      badge: '👑 2–4P',
       enabled: config.enabledModes.center_rush,
-      badge: '👑 4P',
-    },
-    {
-      id: 'race_4p',
-      title: 'Race Mode (4P)',
-      sub: '4 Players · Sprint to top edge',
-      gameMode: 'race_mode' as GameModeId,
-      maxPlayers: 4,
-      enabled: config.enabledModes.race_mode,
-      badge: '⚡ 4P',
     },
   ].filter((m) => m.enabled);
 
@@ -334,11 +343,11 @@ export const PlayTab: React.FC<PlayTabProps> = ({
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={[styles.cardTitle, { color: tokens.text }]}>Play Online</Text>
               <View style={[styles.liveRoomPill, { backgroundColor: tokens.greenSoft }]}>
-                <Text style={[styles.liveRoomPillTxt, { color: tokens.green }]}>2P / 4P</Text>
+                <Text style={[styles.liveRoomPillTxt, { color: tokens.green }]}>1v1 / 1v3</Text>
               </View>
             </View>
             <Text style={[styles.cardSub, { color: tokens.muted }]}>
-              Classic 1v1, Center King Box &amp; Race vs Live Players
+              3 min 1v1 &amp; 3 min 1v3 King Box vs Live Players
             </Text>
           </View>
         </TouchableOpacity>
@@ -365,7 +374,7 @@ export const PlayTab: React.FC<PlayTabProps> = ({
                 </View>
               </View>
               <Text style={[styles.cardSub, { color: tokens.muted }]}>
-                Play together on one phone · Classic &amp; Center King 2P/4P
+                Pass &amp; Play · Classic 1v1 &amp; King Box (2P / 3P / 4P)
               </Text>
             </View>
           </TouchableOpacity>
@@ -457,7 +466,7 @@ export const PlayTab: React.FC<PlayTabProps> = ({
                 : 'Finding live opponent...'}
             </Text>
             <Text style={[styles.searchSub, { color: tokens.muted, textAlign: 'center' }]}>
-              {queueStatus?.label ?? formatMatchOptionsSummary(matchOptions)} · AI bot enters automatically after 3s if unmatched
+              {queueStatus?.label ?? formatMatchOptionsSummary(onlineOptions)} · AI bot enters automatically after 3s if unmatched
             </Text>
             <TouchableOpacity
               style={[styles.cancelSearchBtn, { backgroundColor: tokens.pillBg }]}
@@ -474,7 +483,7 @@ export const PlayTab: React.FC<PlayTabProps> = ({
         visible={roomsModal}
         initialTab={roomsInitialTab}
         publicRooms={publicRooms}
-        defaultOptions={matchOptions}
+        defaultOptions={onlineOptions}
         onClose={() => setRoomsModal(false)}
         onRefresh={onRefreshPublicRooms}
         onJoinRoom={onJoinRoom}
@@ -506,83 +515,161 @@ export const PlayTab: React.FC<PlayTabProps> = ({
             <ScrollView contentContainerStyle={styles.passBody} showsVerticalScrollIndicator={false}>
               <Text style={[styles.setupHint, { color: tokens.muted }]}>
                 {setupSheet === 'online'
-                  ? 'Select match type (Classic 1v1, Center King Box 2P/4P, or Race), then find a live match or create a room.'
-                  : 'Play face-to-face on one screen — choose Classic 1v1, Center King Box (2P/4P), or Race.'}
+                  ? 'Select Online game type — 3 min 1v1 or 3 min 1v3 (King Box) — and find a match.'
+                  : 'Play face-to-face on one device — choose Classic 1v1 or King Box (2, 3, or 4 Players).'}
               </Text>
 
-              {/* Mode Type Selector Grid */}
-              <View style={{ gap: 10 }}>
-                {modePresets.map((preset) => {
-                  const active =
-                    matchOptions.gameMode === preset.gameMode &&
-                    matchOptions.maxPlayers === preset.maxPlayers;
-                  return (
-                    <TouchableOpacity
-                      key={preset.id}
-                      style={[
-                        cardStyle,
-                        styles.presetRow,
-                        active && {
-                          borderColor: tokens.green,
-                          backgroundColor: tokens.greenSoft,
-                        },
-                      ]}
-                      activeOpacity={0.85}
-                      onPress={() =>
-                        setMatchOptions((prev) => ({
-                          ...prev,
-                          gameMode: preset.gameMode,
-                          maxPlayers: preset.maxPlayers,
-                        }))
-                      }
-                    >
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.presetTitle, { color: tokens.text }]}>
-                          {preset.title}
-                        </Text>
-                        <Text style={[styles.presetSub, { color: tokens.muted }]}>
-                          {preset.sub}
-                        </Text>
-                      </View>
-                      <View
+              {setupSheet === 'online' ? (
+                <View style={{ gap: 10 }}>
+                  {onlinePresets.map((preset) => {
+                    const active = onlineChoice === preset.id;
+                    return (
+                      <TouchableOpacity
+                        key={preset.id}
                         style={[
-                          styles.presetBadge,
-                          {
-                            backgroundColor: active ? tokens.green : tokens.pillBg,
+                          cardStyle,
+                          styles.presetRow,
+                          active && {
+                            borderColor: tokens.green,
+                            backgroundColor: tokens.greenSoft,
                           },
                         ]}
+                        activeOpacity={0.85}
+                        onPress={() => setOnlineChoice(preset.id)}
                       >
-                        <Text
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.presetTitle, { color: tokens.text }]}>
+                            {preset.title}
+                          </Text>
+                          <Text style={[styles.presetSub, { color: tokens.muted }]}>
+                            {preset.sub}
+                          </Text>
+                        </View>
+                        <View
                           style={[
-                            styles.presetBadgeTxt,
-                            { color: active ? '#FFFFFF' : tokens.textSoft },
+                            styles.presetBadge,
+                            { backgroundColor: active ? tokens.green : tokens.pillBg },
                           ]}
                         >
-                          {preset.badge}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              {/* Time & Walls Customizer Row */}
-              <TouchableOpacity
-                style={[
-                  styles.passRuleDrop,
-                  { backgroundColor: tokens.pillBg, borderColor: tokens.border },
-                ]}
-                activeOpacity={0.82}
-                onPress={() => setTimeOptionsOpen(true)}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                  <ClockIcon size={19} color={tokens.green} />
-                  <Text style={[styles.passRuleTxt, { color: tokens.text }]} numberOfLines={1}>
-                    {formatMatchOptionsSummary(matchOptions)}
-                  </Text>
+                          <Text
+                            style={[
+                              styles.presetBadgeTxt,
+                              { color: active ? '#FFFFFF' : tokens.textSoft },
+                            ]}
+                          >
+                            {preset.badge}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
-                <ChevronDownIcon size={18} color={tokens.muted} />
-              </TouchableOpacity>
+              ) : (
+                <>
+                  {/* Offline 2 Modes: Classic 1v1 or King Box */}
+                  <View style={{ gap: 10 }}>
+                    {offlinePresets.map((preset) => {
+                      const active = offlineMode === preset.id;
+                      return (
+                        <TouchableOpacity
+                          key={preset.id}
+                          style={[
+                            cardStyle,
+                            styles.presetRow,
+                            active && {
+                              borderColor: tokens.green,
+                              backgroundColor: tokens.greenSoft,
+                            },
+                          ]}
+                          activeOpacity={0.85}
+                          onPress={() => setOfflineMode(preset.id)}
+                        >
+                          <View style={{ flex: 1 }}>
+                            <Text style={[styles.presetTitle, { color: tokens.text }]}>
+                              {preset.title}
+                            </Text>
+                            <Text style={[styles.presetSub, { color: tokens.muted }]}>
+                              {preset.sub}
+                            </Text>
+                          </View>
+                          <View
+                            style={[
+                              styles.presetBadge,
+                              { backgroundColor: active ? tokens.green : tokens.pillBg },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.presetBadgeTxt,
+                                { color: active ? '#FFFFFF' : tokens.textSoft },
+                              ]}
+                            >
+                              {preset.badge}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  {/* Manual 2, 3, or 4 Players selector for Offline King Box */}
+                  {offlineMode === 'center_rush' && (
+                    <View style={{ gap: 8 }}>
+                      <Text style={[styles.playerPickLabel, { color: tokens.muted }]}>
+                        PLAYERS IN KING BOX
+                      </Text>
+                      <View
+                        style={[
+                          styles.playerPickTrack,
+                          { backgroundColor: tokens.pillBg, borderColor: tokens.border },
+                        ]}
+                      >
+                        {([2, 3, 4] as const).map((cnt) => {
+                          const active = offlineKingPlayers === cnt;
+                          return (
+                            <TouchableOpacity
+                              key={cnt}
+                              style={[
+                                styles.playerPickBtn,
+                                active && { backgroundColor: tokens.green },
+                              ]}
+                              activeOpacity={0.85}
+                              onPress={() => setOfflineKingPlayers(cnt)}
+                            >
+                              <Text
+                                style={[
+                                  styles.playerPickTxt,
+                                  { color: active ? '#FFFFFF' : tokens.textSoft },
+                                ]}
+                              >
+                                {cnt} Players
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  )}
+
+                  {/* Compact Offline Walls & Timer selector */}
+                  <TouchableOpacity
+                    style={[
+                      styles.passRuleDrop,
+                      { backgroundColor: tokens.pillBg, borderColor: tokens.border },
+                    ]}
+                    activeOpacity={0.82}
+                    onPress={() => setTimeOptionsOpen(true)}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <ClockIcon size={19} color={tokens.green} />
+                      <Text style={[styles.passRuleTxt, { color: tokens.text }]} numberOfLines={1}>
+                        {formatMatchOptionsSummary(activeOfflineOptions)}
+                      </Text>
+                    </View>
+                    <ChevronDownIcon size={18} color={tokens.muted} />
+                  </TouchableOpacity>
+                </>
+              )}
 
               {/* Primary CTA */}
               <TouchableOpacity
@@ -596,23 +683,25 @@ export const PlayTab: React.FC<PlayTabProps> = ({
                   setSetupSheet(null);
                   if (kind === 'online') {
                     onQuickMatch({
-                      tc: matchOptions.timeControlId,
-                      mode: matchOptions.gameMode,
-                      maxPlayers: matchOptions.maxPlayers,
-                      walls: matchOptions.wallsPerPlayer,
+                      tc: onlineOptions.timeControlId,
+                      mode: onlineOptions.gameMode,
+                      maxPlayers: onlineOptions.maxPlayers,
+                      walls: onlineOptions.wallsPerPlayer,
                     });
                   } else {
                     onStartLocal(
-                      matchOptions.gameMode,
-                      matchOptions.maxPlayers,
-                      matchOptions.wallsPerPlayer,
-                      matchOptions.timeControlId
+                      activeOfflineOptions.gameMode,
+                      activeOfflineOptions.maxPlayers,
+                      activeOfflineOptions.wallsPerPlayer,
+                      activeOfflineOptions.timeControlId
                     );
                   }
                 }}
               >
                 <Text style={styles.playCtaTxt}>
-                  {setupSheet === 'online' ? 'Find Online Match' : 'Start Offline Game'}
+                  {setupSheet === 'online'
+                    ? `Find Online ${onlineChoice === '1v3' ? '3 min 1v3 (King Box)' : '3 min 1v1'}`
+                    : `Start Offline ${offlineMode === 'center_rush' ? `King Box (${offlineKingPlayers}P)` : '1v1'}`}
                 </Text>
               </TouchableOpacity>
 
@@ -685,10 +774,18 @@ export const PlayTab: React.FC<PlayTabProps> = ({
 
             <TimeOptionsModal
               visible={timeOptionsOpen}
-              value={matchOptions}
+              modeScope="offline"
+              title="Offline Options"
+              value={activeOfflineOptions}
               onClose={() => setTimeOptionsOpen(false)}
               onDone={(next) => {
-                setMatchOptions(next);
+                setOfflineOptions(next);
+                setOfflineMode(next.gameMode === 'center_rush' ? 'center_rush' : 'classic_1v1');
+                if (next.gameMode === 'center_rush') {
+                  setOfflineKingPlayers(
+                    next.maxPlayers === 2 ? 2 : next.maxPlayers === 3 ? 3 : 4
+                  );
+                }
                 setTimeOptionsOpen(false);
               }}
             />
@@ -828,4 +925,19 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
   },
   passSecTxt: { fontSize: 15, fontWeight: '800' },
+  playerPickLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.7, marginTop: 2 },
+  playerPickTrack: {
+    flexDirection: 'row',
+    padding: 4,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 4,
+  },
+  playerPickBtn: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  playerPickTxt: { fontSize: 13, fontWeight: '800' },
 });
